@@ -1,0 +1,28 @@
+services:
+    redis:
+        image: redis:7-alpine
+        container_name: bank-redis
+        restart: unless-stopped
+        ports:
+            -"127.0.0.1:6379:6379"
+    prometheus:
+        image: prom/prometheus:v3.5.0
+        container_name: bank-prometheus
+        restart: usless-stoped
+        ports:
+            -"127.0.0.1:9091:9090"
+        volumes:
+            _ ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
+    grafana:
+        image: grafana/grafana:12.1.0
+        container_name: bank-grafana
+        restart: unless-stopped
+        ports:
+            - "127.0.0.1:3000:3000"
+        environment:
+            GF_SECURITY_ADMIN_USER: admin
+            GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+        grafana_data:
