@@ -1,28 +1,47 @@
 services:
-    redis:
-        image: redis:7-alpine
-        container_name: bank-redis
-        restart: unless-stopped
-        ports:
-            -"127.0.0.1:6379:6379"
-    prometheus:
-        image: prom/prometheus:v3.5.0
-        container_name: bank-prometheus
-        restart: usless-stoped
-        ports:
-            -"127.0.0.1:9091:9090"
-        volumes:
-            _ ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-        extra_hosts:
-            - "host.docker.internal:host-gateway"
-    grafana:
-        image: grafana/grafana:12.1.0
-        container_name: bank-grafana
-        restart: unless-stopped
-        ports:
-            - "127.0.0.1:3000:3000"
-        environment:
-            GF_SECURITY_ADMIN_USER: admin
-            GF_SECURITY_ADMIN_PASSWORD: admin
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "9000:9000"
+    environment:
+      REDIS_ADDR: redis:6379
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
     volumes:
-        grafana_data:
+      - redis-data:/data
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.0.0
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+      - ./grafana/dashboard-provider.yml:/etc/grafana/provisioning/dashboards/provider.yml:ro
+      - ./grafana/bank-api-dashboard.json:/var/lib/grafana/dashboards/bank-api-dashboard.json:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+  prometheus-data:
+  grafana-data:
